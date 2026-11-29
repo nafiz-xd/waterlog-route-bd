@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600;700&family=Hind+Siliguri:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
 <style>
 /* ---- Design tokens (UI UX Pro Max colors.csv row 37, teal family) ---- */
 :root{
@@ -80,6 +81,7 @@ button{font-family:inherit;cursor:pointer}
 .brand-mark svg{width:22px;height:22px;stroke:#fff}
 .brand b{font-family:var(--font-head);font-size:20px;font-weight:600;display:block;line-height:1.1}
 .brand span{font-size:13px;color:var(--ink-muted)}
+.top-actions{display:flex;gap:8px;align-items:center}
 .theme-btn{
   background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-control);
   padding:8px 16px;font-size:14px;font-weight:500;color:var(--ink-2);
@@ -113,6 +115,7 @@ button{font-family:inherit;cursor:pointer}
 [data-theme="dark"] .btn-primary{color:#06201d}
 .btn-ghost{background:var(--surface);border-color:var(--line);color:var(--ink)}
 .btn-ghost:hover{background:var(--surface-2)}
+.btn[disabled]{opacity:.6;cursor:wait}
 
 /* Hero visual: the "rain gauge" panel — the one rich moment */
 .gauge-panel{
@@ -171,31 +174,25 @@ button{font-family:inherit;cursor:pointer}
 .dot.halka{background:#d97706}.dot.majhari{background:#ea580c}.dot.bhoyonkor{background:#dc2626}
 .result-line{font-size:14px;color:var(--ink-muted);font-variant-numeric:tabular-nums}
 
-/* ---- Map ---- */
+/* ---- Map (real Leaflet + OSM, Bus Finder pattern) ---- */
 .map-section{margin:32px 0 8px}
 .map-section h2{font-size:22px;margin-bottom:4px}
 .map-section .sub{font-size:14px;color:var(--ink-muted);margin-bottom:16px}
-/* Schematic map — inline SVG, no CDN, always renders */
-.schem-map{
-  border:1px solid var(--line);border-radius:var(--radius-card);
-  background:var(--surface);padding:16px;
+.map-toolbar{display:flex;gap:12px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.leaflet-map{
+  height:420px;border:1px solid var(--line);border-radius:var(--radius-card);
+  background:var(--surface-2);z-index:0;
 }
-.schem-map svg{width:100%;height:auto;display:block}
-.map-land{fill:var(--surface-2)}
-.map-water{fill:#bae6fd;opacity:.55}
-[data-theme="dark"] .map-water{fill:#155e75;opacity:.6}
-.map-road{stroke:var(--line);stroke-width:5;fill:none;stroke-linecap:round}
-.map-road-thin{stroke:var(--line);stroke-width:2;fill:none;stroke-linecap:round}
-.map-river{stroke:#7dd3fc;stroke-width:10;fill:none;stroke-linecap:round;opacity:.7}
-[data-theme="dark"] .map-river{stroke:#0e7490}
-.spot{cursor:pointer}
-.spot-dot{stroke:#fff;stroke-width:2;transition:transform 150ms var(--ease)}
-.spot-dot.halka{fill:#d97706}
-.spot-dot.majhari{fill:#ea580c}
-.spot-dot.bhoyonkor{fill:#dc2626}
-.spot:hover .spot-dot,.spot:focus-visible .spot-dot{transform:scale(1.35)}
-.spot.active .spot-dot{stroke:var(--ink);stroke-width:3}
-.spot-label{font-family:var(--font-body);font-size:12px;fill:var(--ink-2);pointer-events:none}
+.leaflet-map .map-fallback{
+  padding:40px 20px;text-align:center;color:var(--ink-muted);font-size:15px;line-height:1.6;
+}
+[data-theme="dark"] .leaflet-tile-pane{filter:brightness(.85) contrast(1.05) saturate(.9)}
+.leaflet-popup-content-wrapper{border-radius:12px;font-family:var(--font-body)}
+.leaflet-popup-content{font-size:14px;line-height:1.5;margin:12px 16px}
+.leaflet-popup-content b{font-family:var(--font-head);font-size:15px}
+[data-theme="dark"] .leaflet-popup-content-wrapper,
+[data-theme="dark"] .leaflet-popup-tip{background:var(--surface);color:var(--ink)}
+[data-theme="dark"] .leaflet-popup-content-wrapper a{color:var(--teal)}
 .map-legend{display:flex;gap:20px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--ink-muted)}
 .map-legend span{display:inline-flex;align-items:center;gap:6px}
 .map-legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
@@ -206,6 +203,16 @@ button{font-family:inherit;cursor:pointer}
 .map-detail b{font-family:var(--font-head);font-size:17px}
 .map-detail .d-sev{font-weight:600}
 .map-detail p{margin-top:4px;color:var(--ink-2)}
+
+/* ---- Toast (Bus Finder pattern) ---- */
+.toast{
+  position:fixed;left:50%;bottom:24px;transform:translate(-50%,80px);
+  background:#134e4a;color:#fff;padding:12px 20px;border-radius:999px;
+  font-size:14px;font-weight:500;max-width:min(92vw,560px);text-align:center;
+  opacity:0;pointer-events:none;transition:opacity 200ms var(--ease),transform 200ms var(--ease);
+  z-index:1000;box-shadow:0 8px 24px rgba(0,0,0,.25);
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* ---- Cards: RAM grid ---- */
 .cards{
@@ -274,9 +281,7 @@ footer p+p{margin-top:8px}
 @media (max-width:720px){
   .hero{grid-template-columns:1fr;gap:28px;padding-top:16px}
   .hero-stats{gap:24px}
-  .schem-map svg{max-height:640px}
-  .schem-map{padding:12px}
-  .spot-label{display:none}
+  .leaflet-map{height:360px}
   .wrap{padding:0 16px}
 }
 @media (prefers-reduced-motion:reduce){
@@ -292,142 +297,220 @@ footer p+p{margin-top:8px}
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 13.5a2.5 2.5 0 0 0 2.5 2.5"/></svg>
       </span>
-      <span><b>ওয়াটারলগ রুট বিডি</b><span>ঢাকা বর্ষা গাইড</span></span>
+      <span><b>ওয়াটারলগ রুট বিডি</b><span data-i18n="brandSub">ঢাকা বর্ষা গাইড</span></span>
     </a>
-    <button class="theme-btn" id="themeBtn" type="button" aria-label="ডার্ক মোড বদলাও">ডার্ক মোড</button>
+    <div class="top-actions">
+      <button class="theme-btn" id="langBtn" type="button" aria-label="ভাষা বদলাও / Switch language">EN</button>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="ডার্ক মোড বদলাও">ডার্ক মোড</button>
+    </div>
   </header>
 
   <main>
     <section class="hero">
       <div>
-        <h1>বর্ষায় ঢাকা: কোন রাস্তা ডুবে, কোন রাস্তা শুকনো</h1>
-        <p class="lede">ভোরে বের হওয়ার আগে এক নজর দেখে নাও — ঢাকার কোন এলাকায় ভারী বৃষ্টিতে পানি জমে, আর সেখান থেকে বাঁচতে শুকনো বিকল্প রাস্তা কোনটা।</p>
+        <h1 data-i18n="heroH1">বর্ষায় ঢাকা: কোন রাস্তা ডুবে, কোন রাস্তা শুকনো</h1>
+        <p class="lede" data-i18n="lede">ভোরে বের হওয়ার আগে এক নজর দেখে নাও — ঢাকার কোন এলাকায় ভারী বৃষ্টিতে পানি জমে, আর সেখান থেকে বাঁচতে শুকনো বিকল্প রাস্তা কোনটা।</p>
         <div class="hero-stats">
-          <div class="stat"><div class="num" id="statTotal">২০</div><div class="lbl">রিপোর্ট করা স্পট</div></div>
-          <div class="stat"><div class="num danger" id="statSevere">৮</div><div class="lbl">ভয়ংকর স্পট</div></div>
+          <div class="stat"><div class="num" data-num="20">২০</div><div class="lbl" data-i18n="statTotal">রিপোর্ট করা স্পট</div></div>
+          <div class="stat"><div class="num danger" data-num="8">৮</div><div class="lbl" data-i18n="statSevere">ভয়ংকর স্পট</div></div>
           </div>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#spots">স্পটগুলো দেখো</a>
-          <a class="btn btn-ghost" href="#mapSection">ম্যাপে দেখো</a>
+          <a class="btn btn-primary" href="#spots" data-i18n="btnSpots">স্পটগুলো দেখো</a>
+          <a class="btn btn-ghost" href="#mapSection" data-i18n="btnMap">ম্যাপে দেখো</a>
         </div>
       </div>
       <div class="gauge-panel" aria-label="মাত্রা অনুযায়ী স্পটের হিসাব">
-        <h2>মাত্রা অনুযায়ী হিসাব</h2>
-        <p class="sub">ভারী বৃষ্টিতে এক এক স্পটে কেমন অবস্থা হয়</p>
+        <h2 data-i18n="gaugeH2">মাত্রা অনুযায়ী হিসাব</h2>
+        <p class="sub" data-i18n="gaugeSub">ভারী বৃষ্টিতে এক এক স্পটে কেমন অবস্থা হয়</p>
         <div class="gauge-row">
-          <span class="g-label">ভয়ংকর</span>
+          <span class="g-label" data-i18n="sevBhoyonkor">ভয়ংকর</span>
           <div class="gauge-track"><div class="gauge-fill bhoyonkor" style="width:40%"></div></div>
-          <span class="g-count">৮</span>
+          <span class="g-count" data-num="8">৮</span>
         </div>
         <div class="gauge-row">
-          <span class="g-label">মাঝারি</span>
+          <span class="g-label" data-i18n="sevMajhari">মাঝারি</span>
           <div class="gauge-track"><div class="gauge-fill majhari" style="width:45%"></div></div>
-          <span class="g-count">৯</span>
+          <span class="g-count" data-num="9">৯</span>
         </div>
         <div class="gauge-row">
-          <span class="g-label">হালকা</span>
+          <span class="g-label" data-i18n="sevHalka">হালকা</span>
           <div class="gauge-track"><div class="gauge-fill halka" style="width:15%"></div></div>
-          <span class="g-count">৩</span>
+          <span class="g-count" data-num="3">৩</span>
         </div>
-        <p class="gauge-note">ভয়ংকর মানে হাঁটা বা গাড়ি চালানো কঠিন; মাঝারি মানে গলিতে পানি, বড় রাস্তা চলে; হালকা মানে কিছু জায়গায় পানি, চলাচল থাকে।</p>
+        <p class="gauge-note" data-i18n="gaugeNote">ভয়ংকর মানে হাঁটা বা গাড়ি চালানো কঠিন; মাঝারি মানে গলিতে পানি, বড় রাস্তা চলে; হালকা মানে কিছু জায়গায় পানি, চলাচল থাকে।</p>
       </div>
     </section>
 
     <div class="disclaimer" role="note">
       <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-      <p>এগুলো রিপোর্ট করা স্পট — বৃষ্টির পরিমাণ অনুযায়ী অবস্থা বদলায়, বের হওয়ার আগে যাচাই করো। লাইভ ডেটা নেই, পানির গভীরতাও মাপা হয়নি।</p>
+      <p data-i18n="disc">এগুলো রিপোর্ট করা স্পট — বৃষ্টির পরিমাণ অনুযায়ী অবস্থা বদলায়, বের হওয়ার আগে যাচাই করো। লাইভ ডেটা নেই, পানির গভীরতাও মাপা হয়নি।</p>
     </div>
 
     <section class="controls" aria-label="খুঁজো আর ফিল্টার করো">
       <div class="search-row">
         <label class="search-box" for="searchInput">
           <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input type="search" id="searchInput" placeholder="এলাকা খুঁজো — যেমন মিরপুর, ধানমন্ডি" autocomplete="off">
+          <input type="search" id="searchInput" data-i18n-ph="searchPh" placeholder="এলাকা খুঁজো — যেমন মিরপুর, ধানমন্ডি" autocomplete="off">
         </label>
       </div>
       <div class="chips" role="group" aria-label="মাত্রার ফিল্টার">
-        <button class="chip" type="button" data-sev="all" aria-pressed="true">সব</button>
-        <button class="chip" type="button" data-sev="halka" aria-pressed="false"><span class="dot halka"></span>হালকা</button>
-        <button class="chip" type="button" data-sev="majhari" aria-pressed="false"><span class="dot majhari"></span>মাঝারি</button>
-        <button class="chip" type="button" data-sev="bhoyonkor" aria-pressed="false"><span class="dot bhoyonkor"></span>ভয়ংকর</button>
+        <button class="chip" type="button" data-sev="all" aria-pressed="true"><span data-i18n="chipAll">সব</span></button>
+        <button class="chip" type="button" data-sev="halka" aria-pressed="false"><span class="dot halka"></span><span data-i18n="sevHalka">হালকা</span></button>
+        <button class="chip" type="button" data-sev="majhari" aria-pressed="false"><span class="dot majhari"></span><span data-i18n="sevMajhari">মাঝারি</span></button>
+        <button class="chip" type="button" data-sev="bhoyonkor" aria-pressed="false"><span class="dot bhoyonkor"></span><span data-i18n="sevBhoyonkor">ভয়ংকর</span></button>
       </div>
       <p class="result-line" id="resultLine" aria-live="polite">২০টি স্পট দেখানো হচ্ছে</p>
     </section>
 
     <section class="map-section" id="mapSection" aria-label="স্পটের ম্যাপ">
-      <h2>ম্যাপে স্পটগুলো</h2>
-      <p class="sub">ডটে চাপ দিলে এলাকা, মাত্রা আর বিকল্প রাস্তা দেখাবে — এটা একটা স্কিম্যাটিক ম্যাপ, স্কেলে মাপা নয়, শুধু জায়গা বোঝানোর জন্য</p>
-      <div class="schem-map">
-        <svg viewBox="0 0 760 620" role="img" aria-label="ঢাকার স্কিম্যাটিক ম্যাপ — ২০টি পানি জমা স্পট">
-          <rect class="map-land" x="8" y="8" width="744" height="604" rx="16"/>
-          <path class="map-river" d="M40 620 C 120 520, 90 430, 150 340 S 220 180, 180 20"/>
-          <path class="map-river" d="M720 620 C 660 540, 700 470, 640 400"/>
-          <path class="map-road" d="M415 78 L 415 530"/>
-          <path class="map-road-thin" d="M189 435 L 513 446"/>
-          <path class="map-road-thin" d="M310 420 L 436 316"/>
-          <text x="30" y="600" style="font-size:12px;fill:var(--ink-muted)">বুড়িগঙ্গা নদী</text>
-          <text x="620" y="36" style="font-size:12px;fill:var(--ink-muted)">উত্তর ঢাকা</text>
-          <g class="spot" data-spot="0" tabindex="0" role="button" aria-label="মিরপুর ১০ — ভয়ংকর"><circle class="spot-dot bhoyonkor" cx="193" cy="275" r="8"/><text class="spot-label" x="205" y="279" text-anchor="start">মিরপুর ১০</text></g>
-          <g class="spot" data-spot="1" tabindex="0" role="button" aria-label="মিরপুর ১১ — মাঝারি"><circle class="spot-dot majhari" cx="135" cy="239" r="8"/><text class="spot-label" x="147" y="243" text-anchor="start">মিরপুর ১১</text></g>
-          <g class="spot" data-spot="2" tabindex="0" role="button" aria-label="কাজীপাড়া — ভয়ংকর"><circle class="spot-dot bhoyonkor" cx="216" cy="300" r="8"/><text class="spot-label" x="228" y="304" text-anchor="start">কাজীপাড়া</text></g>
-          <g class="spot" data-spot="3" tabindex="0" role="button" aria-label="শেওড়াপাড়া — মাঝারি"><circle class="spot-dot majhari" cx="233" cy="314" r="8"/><text class="spot-label" x="221" y="318" text-anchor="end">শেওড়াপাড়া</text></g>
-          <g class="spot" data-spot="4" tabindex="0" role="button" aria-label="ধানমন্ডি ২৭ — হালকা"><circle class="spot-dot halka" cx="189" cy="435" r="8"/><text class="spot-label" x="177" y="439" text-anchor="end">ধানমন্ডি ২৭</text></g>
-          <g class="spot" data-spot="5" tabindex="0" role="button" aria-label="শান্তিনগর — ভয়ংকর"><circle class="spot-dot bhoyonkor" cx="492" cy="465" r="8"/><text class="spot-label" x="492" y="489" text-anchor="middle">শান্তিনগর</text></g>
-          <g class="spot" data-spot="6" tabindex="0" role="button" aria-label="মগবাজার — ভয়ংকর"><circle class="spot-dot bhoyonkor" cx="436" cy="441" r="8"/><text class="spot-label" x="436" y="427" text-anchor="middle">মগবাজার</text></g>
-          <g class="spot" data-spot="7" tabindex="0" role="button" aria-label="মালিবাগ — ভয়ংকর"><circle class="spot-dot bhoyonkor" cx="513" cy="446" r="8"/><text class="spot-label" x="522" y="472" text-anchor="middle">মালিবাগ</text></g>
-          <g class="spot" data-spot="8" tabindex="0" role="button" aria-label="রামপুরা — ভয়ংকর"><circle class="spot-dot bhoyonkor" cx="576" cy="397" r="8"/><text class="spot-label" x="588" y="401" text-anchor="start">রামপুরা</text></g>
-          <g class="spot" data-spot="9" tabindex="0" role="button" aria-label="কারওয়ান বাজার — মাঝারি"><circle class="spot-dot majhari" cx="359" cy="427" r="8"/><text class="spot-label" x="359" y="451" text-anchor="middle">কারওয়ান বাজার</text></g>
-          <g class="spot" data-spot="10" tabindex="0" role="button" aria-label="তেজগাঁও — মাঝারি"><circle class="spot-dot majhari" cx="352" cy="400" r="8"/><text class="spot-label" x="340" y="404" text-anchor="end">তেজগাঁও</text></g>
-          <g class="spot" data-spot="11" tabindex="0" role="button" aria-label="মহাখালী — মাঝারি"><circle class="spot-dot majhari" cx="387" cy="359" r="8"/><text class="spot-label" x="399" y="363" text-anchor="start">মহাখালী</text></g>
-          <g class="spot" data-spot="12" tabindex="0" role="button" aria-label="বনানী ১১ — হালকা"><circle class="spot-dot halka" cx="436" cy="316" r="8"/><text class="spot-label" x="448" y="320" text-anchor="start">বনানী ১১</text></g>
-          <g class="spot" data-spot="13" tabindex="0" role="button" aria-label="উত্তরা — হালকা"><circle class="spot-dot halka" cx="415" cy="78" r="8"/><text class="spot-label" x="427" y="82" text-anchor="start">উত্তরা</text></g>
-          <g class="spot" data-spot="14" tabindex="0" role="button" aria-label="যাত্রাবাড়ী — ভয়ংকর"><circle class="spot-dot bhoyonkor" cx="646" cy="556" r="8"/><text class="spot-label" x="634" y="560" text-anchor="end">যাত্রাবাড়ী</text></g>
-          <g class="spot" data-spot="15" tabindex="0" role="button" aria-label="নাজিমুদ্দিন রোড — ভয়ংকর"><circle class="spot-dot bhoyonkor" cx="415" cy="530" r="8"/><text class="spot-label" x="427" y="534" text-anchor="start">নাজিমুদ্দিন রোড</text></g>
-          <g class="spot" data-spot="16" tabindex="0" role="button" aria-label="গ্রিন রোড — মাঝারি"><circle class="spot-dot majhari" cx="289" cy="433" r="8"/><text class="spot-label" x="301" y="437" text-anchor="start">গ্রিন রোড</text></g>
-          <g class="spot" data-spot="17" tabindex="0" role="button" aria-label="কলাবাগান — মাঝারি"><circle class="spot-dot majhari" cx="261" cy="446" r="8"/><text class="spot-label" x="261" y="470" text-anchor="middle">কলাবাগান</text></g>
-          <g class="spot" data-spot="18" tabindex="0" role="button" aria-label="এলিফ্যান্ট রোড — মাঝারি"><circle class="spot-dot majhari" cx="317" cy="472" r="8"/><text class="spot-label" x="329" y="476" text-anchor="start">এলিফ্যান্ট রোড</text></g>
-          <g class="spot" data-spot="19" tabindex="0" role="button" aria-label="ফার্মগেট — মাঝারি"><circle class="spot-dot majhari" cx="310" cy="420" r="8"/><text class="spot-label" x="298" y="424" text-anchor="end">ফার্মগেট</text></g>
-        </svg>
-        <div class="map-legend">
-          <span><i style="background:#d97706"></i>হালকা</span>
-          <span><i style="background:#ea580c"></i>মাঝারি</span>
-          <span><i style="background:#dc2626"></i>ভয়ংকর</span>
-        </div>
-        <div class="map-detail" id="mapDetail" aria-live="polite">
-          <b>একটা ডটে চাপ দাও</b>
-          <p>ডটে চাপ দিলে এখানে ওই এলাকার অবস্থা আর শুকনো বিকল্প রাস্তা দেখাবে।</p>
-        </div>
+      <h2 data-i18n="mapH2">ম্যাপে স্পটগুলো</h2>
+      <p class="sub" data-i18n="mapSub">মার্কারে চাপ দিলে এলাকা, মাত্রা আর বিকল্প রাস্তা দেখাবে</p>
+      <div class="map-toolbar">
+        <button class="btn btn-ghost" id="nearBtn" type="button" data-i18n="nearMe">আমার কাছের স্পট</button>
       </div>
+      <div id="map" class="leaflet-map" role="application" aria-label="ঢাকার ম্যাপ — পানি জমা স্পট"></div>
+      <div class="map-legend">
+        <span><i style="background:#d97706"></i><span data-i18n="sevHalka">হালকা</span></span>
+        <span><i style="background:#ea580c"></i><span data-i18n="sevMajhari">মাঝারি</span></span>
+        <span><i style="background:#dc2626"></i><span data-i18n="sevBhoyonkor">ভয়ংকর</span></span>
+      </div>
+      <div class="map-detail" id="mapDetail" aria-live="polite"></div>
     </section>
 
     <section id="spots" aria-label="পানি জমা স্পটের তালিকা">
       <div class="cards" id="cards"></div>
       <div class="empty" id="emptyState">
-        <h3>কিছু পাওয়া যায়নি</h3>
-        <p>অন্য নাম দিয়ে খুঁজো, বা মাত্রার ফিল্টার বদলে দেখো।</p>
+        <h3 data-i18n="emptyH3">কিছু পাওয়া যায়নি</h3>
+        <p data-i18n="emptyP">অন্য নাম দিয়ে খুঁজো, বা মাত্রার ফিল্টার বদলে দেখো।</p>
       </div>
     </section>
 
     <section class="tips" aria-label="বর্ষায় বের হওয়ার আগে">
-      <h2>বের হওয়ার আগে মনে রেখো</h2>
+      <h2 data-i18n="tipsH2">বের হওয়ার আগে মনে রেখো</h2>
       <ol>
-        <li><b>বৃষ্টি থামলেও পানি থাকে</b>ভারী বৃষ্টির ১–২ ঘণ্টা পরেও নিচু রাস্তায় পানি থাকতে পারে — বের হওয়ার আগে আশপাশের কারো কাছ থেকে জেনে নাও।</li>
-        <li><b>রিকশা নয়, মেট্রো যেখানে আছে</b>মিরপুর–ফার্মগেট–কারওয়ান বাজার লাইনে মেট্রো থাকলে রাস্তার বদলে মেট্রোই নিরাপদ বিকল্প।</li>
-        <li><b>জমা পানিতে গাড়ি চালাবে না</b>ইঞ্জিনে পানি ঢুকলে গাড়ি বন্ধ হয়ে যায়, আর খোলা ম্যানহোল চোখে পড়ে না।</li>
-        <li><b>চার্জ আর শুকনো জুতো</b>ফোন চার্জ দিয়ে রাখো, আর বৃষ্টির দিনে শুকনো জুতো/জামা আলাদা ব্যাগে নাও।</li>
+        <li><b data-i18n="tip1t">বৃষ্টি থামলেও পানি থাকে</b><span data-i18n="tip1b">ভারী বৃষ্টির ১–২ ঘণ্টা পরেও নিচু রাস্তায় পানি থাকতে পারে — বের হওয়ার আগে আশপাশের কারো কাছ থেকে জেনে নাও।</span></li>
+        <li><b data-i18n="tip2t">রিকশা নয়, মেট্রো যেখানে আছে</b><span data-i18n="tip2b">মিরপুর–ফার্মগেট–কারওয়ান বাজার লাইনে মেট্রো থাকলে রাস্তার বদলে মেট্রোই নিরাপদ বিকল্প।</span></li>
+        <li><b data-i18n="tip3t">জমা পানিতে গাড়ি চালাবে না</b><span data-i18n="tip3b">ইঞ্জিনে পানি ঢুকলে গাড়ি বন্ধ হয়ে যায়, আর খোলা ম্যানহোল চোখে পড়ে না।</span></li>
+        <li><b data-i18n="tip4t">চার্জ আর শুকনো জুতো</b><span data-i18n="tip4b">ফোন চার্জ দিয়ে রাখো, আর বৃষ্টির দিনে শুকনো জুতো/জামা আলাদা ব্যাগে নাও।</span></li>
       </ol>
     </section>
   </main>
 
   <footer>
-    <p>ওয়াটারলগ রুট বিডি — ঢাকার বর্ষাকালে রিপোর্ট করা পানি জমা স্পটের গাইড। তথ্য বিভিন্ন সময়ে মানুষের রিপোর্ট থেকে নেওয়া; মাত্রা শুধু ধারণামূলক। বের হওয়ার আগে যাচাই করো।</p>
+    <p data-i18n="footer">ওয়াটারলগ রুট বিডি — ঢাকার বর্ষাকালে রিপোর্ট করা পানি জমা স্পটের গাইড। তথ্য বিভিন্ন সময়ে মানুষের রিপোর্ট থেকে নেওয়া; মাত্রা শুধু ধারণামূলক। বের হওয়ার আগে যাচাই করো।</p>
   </footer>
 </div>
 
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script>
 (function(){
   "use strict";
-  var SEV = { halka:"হালকা", majhari:"মাঝারি", bhoyonkor:"ভয়ংকর" };
+
+  /* ---------- Language (EN/BN toggle, Bus Finder style) ---------- */
+  var STRINGS = {
+    bn: {
+      brandSub:"ঢাকা বর্ষা গাইড",
+      heroH1:"বর্ষায় ঢাকা: কোন রাস্তা ডুবে, কোন রাস্তা শুকনো",
+      lede:"ভোরে বের হওয়ার আগে এক নজর দেখে নাও — ঢাকার কোন এলাকায় ভারী বৃষ্টিতে পানি জমে, আর সেখান থেকে বাঁচতে শুকনো বিকল্প রাস্তা কোনটা।",
+      statTotal:"রিপোর্ট করা স্পট",
+      statSevere:"ভয়ংকর স্পট",
+      btnSpots:"স্পটগুলো দেখো",
+      btnMap:"ম্যাপে দেখো",
+      gaugeH2:"মাত্রা অনুযায়ী হিসাব",
+      gaugeSub:"ভারী বৃষ্টিতে এক এক স্পটে কেমন অবস্থা হয়",
+      gaugeNote:"ভয়ংকর মানে হাঁটা বা গাড়ি চালানো কঠিন; মাঝারি মানে গলিতে পানি, বড় রাস্তা চলে; হালকা মানে কিছু জায়গায় পানি, চলাচল থাকে।",
+      sevHalka:"হালকা", sevMajhari:"মাঝারি", sevBhoyonkor:"ভয়ংকর",
+      disc:"এগুলো রিপোর্ট করা স্পট — বৃষ্টির পরিমাণ অনুযায়ী অবস্থা বদলায়, বের হওয়ার আগে যাচাই করো। লাইভ ডেটা নেই, পানির গভীরতাও মাপা হয়নি।",
+      searchPh:"এলাকা খুঁজো — যেমন মিরপুর, ধানমন্ডি",
+      chipAll:"সব",
+      mapH2:"ম্যাপে স্পটগুলো",
+      mapSub:"মার্কারে চাপ দিলে এলাকা, মাত্রা আর বিকল্প রাস্তা দেখাবে",
+      nearMe:"আমার কাছের স্পট",
+      nearMeBusy:"খুঁজছি…",
+      mapFail:"ম্যাপ লোড হয়নি — ইন্টারনেট সংযোগ দেখে পাতাটা আবার লোড করো।",
+      detailDefaultB:"একটা মার্কারে চাপ দাও",
+      detailDefaultP:"মার্কারে চাপ দিলে এখানে ওই এলাকার অবস্থা আর শুকনো বিকল্প রাস্তা দেখাবে।",
+      altLabel:"শুকনো বিকল্প রাস্তা",
+      altLabelShort:"শুকনো বিকল্প: ",
+      mapLink:"ম্যাপে দেখো",
+      emptyH3:"কিছু পাওয়া যায়নি",
+      emptyP:"অন্য নাম দিয়ে খুঁজো, বা মাত্রার ফিল্টার বদলে দেখো।",
+      tipsH2:"বের হওয়ার আগে মনে রেখো",
+      tip1t:"বৃষ্টি থামলেও পানি থাকে",
+      tip1b:"ভারী বৃষ্টির ১–২ ঘণ্টা পরেও নিচু রাস্তায় পানি থাকতে পারে — বের হওয়ার আগে আশপাশের কারো কাছ থেকে জেনে নাও।",
+      tip2t:"রিকশা নয়, মেট্রো যেখানে আছে",
+      tip2b:"মিরপুর–ফার্মগেট–কারওয়ান বাজার লাইনে মেট্রো থাকলে রাস্তার বদলে মেট্রোই নিরাপদ বিকল্প।",
+      tip3t:"জমা পানিতে গাড়ি চালাবে না",
+      tip3b:"ইঞ্জিনে পানি ঢুকলে গাড়ি বন্ধ হয়ে যায়, আর খোলা ম্যানহোল চোখে পড়ে না।",
+      tip4t:"চার্জ আর শুকনো জুতো",
+      tip4b:"ফোন চার্জ দিয়ে রাখো, আর বৃষ্টির দিনে শুকনো জুতো/জামা আলাদা ব্যাগে নাও।",
+      footer:"ওয়াটারলগ রুট বিডি — ঢাকার বর্ষাকালে রিপোর্ট করা পানি জমা স্পটের গাইড। তথ্য বিভিন্ন সময়ে মানুষের রিপোর্ট থেকে নেওয়া; মাত্রা শুধু ধারণামূলক। বের হওয়ার আগে যাচাই করো।",
+      themeDark:"ডার্ক মোড", themeLight:"লাইট মোড",
+      resultAll:"{n}টি স্পট দেখানো হচ্ছে",
+      resultSome:"{s}টি স্পট মিলছে ({t}টির মধ্যে)",
+      nearestSet:"সবচেয়ে কাছের স্পট: ",
+      geoNA:"এই ডিভাইসে লোকেশন পাওয়া যাচ্ছে না।",
+      geoDenied:"লোকেশনের অনুমতি বন্ধ আছে। Facebook-এর ভিতরে খুলে থাকলে Safari বা Chrome-এ সাইটটা খুলুন, আর লোকেশন চাইলে Allow করুন।",
+      geoErr:"GPS লোকেশন পাওয়া যাচ্ছে না। আবার চেষ্টা করুন, অথবা স্টপের নাম লিখে দিন।",
+      youAreHere:"তুমি এখানে"
+    },
+    en: {
+      brandSub:"Dhaka monsoon guide",
+      heroH1:"Dhaka in the monsoon: which roads flood, which stay dry",
+      lede:"Before you head out, take a quick look — which parts of Dhaka flood in heavy rain, and which dry alternative road saves you.",
+      statTotal:"Reported spots",
+      statSevere:"Severe spots",
+      btnSpots:"See the spots",
+      btnMap:"See on the map",
+      gaugeH2:"Spots by severity",
+      gaugeSub:"What each spot looks like in heavy rain",
+      gaugeNote:"Severe means walking or driving is hard; moderate means lanes flood but main roads stay open; mild means some water in places, traffic keeps moving.",
+      sevHalka:"Mild", sevMajhari:"Moderate", sevBhoyonkor:"Severe",
+      disc:"These are reported spots — conditions change with rainfall, so check before you head out. No live data; water depth was not measured.",
+      searchPh:"Search an area — e.g. Mirpur, Dhanmondi",
+      chipAll:"All",
+      mapH2:"Spots on the map",
+      mapSub:"Tap a marker to see the area, severity and alternative road",
+      nearMe:"Nearest spot to me",
+      nearMeBusy:"Locating…",
+      mapFail:"The map did not load — check your internet connection and reload the page.",
+      detailDefaultB:"Tap a marker",
+      detailDefaultP:"Tap a marker to see that area's condition and dry alternative road here.",
+      altLabel:"Dry alternative road",
+      altLabelShort:"Dry alternative: ",
+      mapLink:"See on the map",
+      emptyH3:"Nothing found",
+      emptyP:"Try another name, or change the severity filter.",
+      tipsH2:"Before you head out",
+      tip1t:"Water stays after the rain stops",
+      tip1b:"Low roads can stay flooded for 1–2 hours after heavy rain — ask someone nearby before you leave.",
+      tip2t:"Take the metro where it runs, not a rickshaw",
+      tip2b:"On the Mirpur–Farmgate–Karwan Bazar line, the metro is the safer option instead of the road.",
+      tip3t:"Do not drive through standing water",
+      tip3b:"Water in the engine stalls the car, and open manholes are invisible under water.",
+      tip4t:"Charge your phone, pack dry shoes",
+      tip4b:"Charge your phone, and on rainy days carry dry shoes and clothes in a separate bag.",
+      footer:"Waterlog Route BD — a guide to reported waterlogging spots in Dhaka during the monsoon. Information comes from people's reports over time; severity is indicative only. Check before you head out.",
+      themeDark:"Dark mode", themeLight:"Light mode",
+      resultAll:"Showing {n} spots",
+      resultSome:"{s} spots match (of {t})",
+      nearestSet:"Nearest spot: ",
+      geoNA:"Location is not available on this device.",
+      geoDenied:"Location permission is blocked. If you opened this inside Facebook, open the site in Safari or Chrome instead and allow location when asked.",
+      geoErr:"Could not get a GPS fix. Please try again, or type your stop name instead.",
+      youAreHere:"You are here"
+    }
+  };
+
+  var SEV = {
+    halka:{ bn:"হালকা", en:"Mild" },
+    majhari:{ bn:"মাঝারি", en:"Moderate" },
+    bhoyonkor:{ bn:"ভয়ংকর", en:"Severe" }
+  };
+  var SEV_COLOR = { halka:"#d97706", majhari:"#ea580c", bhoyonkor:"#dc2626" };
+
   var SPOTS = [
     { name:"মিরপুর ১০", en:"Mirpur 10", sev:"bhoyonkor", lat:23.8069, lng:90.3683,
       what:"ভারী বৃষ্টিতে গোলচত্বর আর আশপাশের রাস্তা ডুবে যায়, বাস আর রিকশা আটকে যায়।",
@@ -491,12 +574,73 @@ footer p+p{margin-top:8px}
       alt:"ফার্মগেট মেট্রো স্টেশন ব্যবহার করো, বা খামারবাড়ির দিকের রাস্তা ধরো।" }
   ];
 
+  /* English descriptions, written fresh — same facts, real English */
+  var SPOTS_EN = [
+    { what:"In heavy rain the roundabout and nearby roads flood, and buses and rickshaws get stuck.",
+      alt:"Go via Mirpur 1 along Darus Salam Road, or take the metro from Mirpur 10 station." },
+    { what:"Low roads near the market and the lanes flood, making walking difficult.",
+      alt:"Go via Pallabi towards Mirpur DOHS." },
+    { what:"The road under the metro station floods and traffic stops in heavy rain.",
+      alt:"Avoid the Shewrapara side — use the inner roads of Mirpur 2, or take the metro." },
+    { what:"Roads beside the station and the lanes flood; rickshaws cannot run.",
+      alt:"Take the main Rokeya Sarani road instead of Kazipara." },
+    { what:"Some water collects near the junction, but the main road stays passable.",
+      alt:"Take Satmasjid Road towards Dhanmondi 32." },
+    { what:"In heavy rain the junction and nearby roads flood knee-deep and traffic jams build up.",
+      alt:"Take the Moghbazar flyover towards Kakrail and avoid the Shantinagar junction." },
+    { what:"Water collects under the junction and cars get stuck below the flyover.",
+      alt:"Use the flyover, and go via Ramna / Eskaton instead of going down." },
+    { what:"Water collects near the junction and the rail crossing, and buses and CNGs get stuck.",
+      alt:"Go via the Rampura flyover or Bailey Road." },
+    { what:"Water collects near the market and under the bridge; in heavy rain the road closes.",
+      alt:"Take the Badda link road towards Gulshan, or go via Hatirjheel avoiding Malibagh." },
+    { what:"Water collects beside the market and near the signal, and jams grow.",
+      alt:"Go via Panthapath towards Dhanmondi, or use Farmgate metro station." },
+    { what:"Roads in the industrial area and near the rail line flood.",
+      alt:"Take the Mohakhali flyover towards Banani." },
+    { what:"Water collects in front of the bus terminal and under the flyover.",
+      alt:"Use the flyover, and go via Gulshan 1 without going down." },
+    { what:"Some lanes flood, but the main road usually stays passable.",
+      alt:"Stay on Kamal Ataturk Avenue and avoid the inner lanes." },
+    { what:"Some water collects near Jasimuddin junction, but most sector roads stay dry.",
+      alt:"Take the main Airport Road and avoid low lanes inside the sectors." },
+    { what:"Heavy water collects under the flyover and near the junction, making it hard to leave Dhaka.",
+      alt:"Use the Mayor Hanif Flyover and avoid the roads below." },
+    { what:"The low roads of Old Dhaka flood, and water enters Bangshal and Chawkbazar.",
+      alt:"Go via Babubazar Bridge, or take the main road towards Sadarghat." },
+    { what:"Water collects near the Panthapath junction and jams grow at office hours.",
+      alt:"Take the main Panthapath road towards Farmgate." },
+    { what:"Roads beside the playground and the lanes flood.",
+      alt:"Stay on the main Mirpur Road instead of going through the lanes." },
+    { what:"Water collects near the Bata signal and in front of the shops.",
+      alt:"Go via New Market towards Nilkhet." },
+    { what:"Water collects near the Anand Cinema Hall junction and buses cannot stop.",
+      alt:"Use Farmgate metro station, or take the road towards Khamarbari." }
+  ];
+
+  var lang = "bn";
+  var currentSev = "all";
+  var currentSpot = -1;
+
+  function t(key){ return (STRINGS[lang] && STRINGS[lang][key]) || STRINGS.bn[key] || key; }
+  function dg(n){
+    n = String(n);
+    return lang === "bn" ? n.replace(/\d/g, function(d){ return "০১২৩৪৫৬৭৮৯".charAt(+d); }) : n;
+  }
+  function esc(s){
+    return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+  function spotName(s){ return lang === "bn" ? s.name : s.en; }
+  function spotSub(s){ return lang === "bn" ? s.en : s.name; }
+  function spotWhat(i){ return lang === "bn" ? SPOTS[i].what : SPOTS_EN[i].what; }
+  function spotAlt(i){ return lang === "bn" ? SPOTS[i].alt : SPOTS_EN[i].alt; }
+
   var cardsEl = document.getElementById("cards");
   var resultLine = document.getElementById("resultLine");
   var emptyEl = document.getElementById("emptyState");
   var searchInput = document.getElementById("searchInput");
   var chips = Array.prototype.slice.call(document.querySelectorAll(".chip"));
-  var currentSev = "all";
+  var detailEl = document.getElementById("mapDetail");
 
   function el(tag, cls, text){
     var n = document.createElement(tag);
@@ -505,9 +649,8 @@ footer p+p{margin-top:8px}
     return n;
   }
 
-  function bn(n){ return String(n).replace(/\d/g, function(d){ return "০১২৩৪৫৬৭৮৯".charAt(+d); }); }
-
   function buildCards(){
+    cardsEl.innerHTML = "";
     SPOTS.forEach(function(s, i){
       var card = el("article", "card");
       card.dataset.name = (s.name + " " + s.en).toLowerCase();
@@ -517,29 +660,28 @@ footer p+p{margin-top:8px}
 
       var top = el("div", "card-top");
       var titleWrap = el("div");
-      titleWrap.appendChild(el("h3", null, s.name));
-      titleWrap.appendChild(el("div", "area-en", s.en));
+      titleWrap.appendChild(el("h3", null, spotName(s)));
+      titleWrap.appendChild(el("div", "area-en", spotSub(s)));
       top.appendChild(titleWrap);
-      top.appendChild(el("span", "badge " + s.sev, SEV[s.sev]));
+      top.appendChild(el("span", "badge " + s.sev, SEV[s.sev][lang]));
       card.appendChild(top);
 
-      card.appendChild(el("p", "what", s.what));
+      card.appendChild(el("p", "what", spotWhat(i)));
 
       var route = el("div", "route");
       route.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></svg>';
       var rp = el("p");
-      var lbl = el("span", "route-label", "শুকনো বিকল্প রাস্তা");
+      var lbl = el("span", "route-label", t("altLabel"));
       rp.appendChild(lbl);
-      rp.appendChild(document.createTextNode(s.alt));
+      rp.appendChild(document.createTextNode(spotAlt(i)));
       route.appendChild(rp);
       card.appendChild(route);
 
-      var link = el("button", "map-link", "ম্যাপে দেখো");
+      var link = el("button", "map-link", t("mapLink"));
       link.type = "button";
       link.setAttribute("data-spot", i);
       link.addEventListener("click", function(){
         focusSpot(i);
-        document.getElementById("mapSection").scrollIntoView({ behavior:"smooth", block:"start" });
       });
       card.appendChild(link);
 
@@ -559,8 +701,8 @@ footer p+p{margin-top:8px}
     });
     emptyEl.classList.toggle("show", shown === 0);
     resultLine.textContent = shown === SPOTS.length
-      ? bn(SPOTS.length) + "টি স্পট দেখানো হচ্ছে"
-      : bn(shown) + "টি স্পট মিলছে (" + bn(SPOTS.length) + "টির মধ্যে)";
+      ? t("resultAll").replace("{n}", dg(SPOTS.length))
+      : t("resultSome").replace("{s}", dg(shown)).replace("{t}", dg(SPOTS.length));
     return shown;
   }
 
@@ -573,71 +715,201 @@ footer p+p{margin-top:8px}
     });
   });
 
-  /* URL params: ?q=mirpur&sev=bhoyonkor — shareable filter state */
+  /* URL params: ?q=mirpur&sev=bhoyonkor&lang=en — shareable filter state */
   var params = new URLSearchParams(window.location.search);
-  var q0 = params.get("q"), sev0 = params.get("sev");
+  var q0 = params.get("q"), sev0 = params.get("sev"), lang0 = params.get("lang");
   if(q0) searchInput.value = q0;
   if(sev0 && SEV[sev0]){
     currentSev = sev0;
     chips.forEach(function(c){ c.setAttribute("aria-pressed", c.dataset.sev === sev0 ? "true" : "false"); });
   }
 
-  buildCards();
-  applyFilter();
-
   /* ---- Theme ---- */
   var themeBtn = document.getElementById("themeBtn");
   var saved = null;
   try{ saved = localStorage.getItem("wrb-theme"); }catch(e){}
   var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-  function setTheme(t){
-    document.documentElement.setAttribute("data-theme", t);
-    themeBtn.textContent = t === "dark" ? "লাইট মোড" : "ডার্ক মোড";
-    try{ localStorage.setItem("wrb-theme", t); }catch(e){}
+  function setTheme(th){
+    document.documentElement.setAttribute("data-theme", th);
+    themeBtn.textContent = th === "dark" ? t("themeLight") : t("themeDark");
+    try{ localStorage.setItem("wrb-theme", th); }catch(e){}
   }
-  setTheme(saved || (prefersDark ? "dark" : "light"));
   themeBtn.addEventListener("click", function(){
     setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
   });
 
-  /* ---- Schematic map: dot-e chap dile detail, card theke ele dot highlight ---- */
-  var detailEl = document.getElementById("mapDetail");
-  var spotEls = Array.prototype.slice.call(document.querySelectorAll(".spot"));
+  /* ---- Toast (Bus Finder pattern) ---- */
+  var toastEl = document.getElementById("toast");
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastEl._h);
+    toastEl._h = setTimeout(function(){ toastEl.classList.remove("show"); }, 3400);
+  }
+
+  /* ---- Real map: Leaflet + OSM, Bus Finder pattern ---- */
+  var map = null, markers = [], markerLayer = null, userMarker = null, userLoc = null;
+  var mapEl = document.getElementById("map");
+
+  function popupHtml(i){
+    var s = SPOTS[i];
+    return "<b>" + esc(spotName(s)) + "</b><br>" + esc(SEV[s.sev][lang]);
+  }
+
+  function initMap(){
+    if(typeof L === "undefined"){
+      mapEl.innerHTML = '<div class="map-fallback">' + esc(t("mapFail")) + "</div>";
+      return;
+    }
+    map = L.map("map");
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "© OpenStreetMap contributors"
+    }).addTo(map);
+    markerLayer = L.layerGroup().addTo(map);
+    var bounds = [];
+    SPOTS.forEach(function(s, i){
+      var m = L.circleMarker([s.lat, s.lng], {
+        radius: 8, color: "#ffffff", weight: 2,
+        fillColor: SEV_COLOR[s.sev], fillOpacity: .95
+      }).addTo(markerLayer);
+      m.bindPopup(popupHtml(i));
+      m.on("click", function(){ showSpot(i); });
+      markers.push(m);
+      bounds.push([s.lat, s.lng]);
+    });
+    if(bounds.length) map.fitBounds(L.latLngBounds(bounds).pad(0.12));
+    setTimeout(function(){ try{ map.invalidateSize(); }catch(e){} }, 300);
+  }
+
   function showSpot(i){
     var s = SPOTS[i];
     if(!s) return;
-    spotEls.forEach(function(g, j){ g.classList.toggle("active", j === i); });
+    currentSpot = i;
+    markers.forEach(function(m, j){
+      try{ m.setStyle({ radius: j === i ? 11 : 8, weight: j === i ? 3 : 2 }); }catch(e){}
+    });
     detailEl.innerHTML = "";
     var b = document.createElement("b");
-    b.textContent = s.name + " — ";
+    b.textContent = spotName(s) + " — ";
     var sev = document.createElement("span");
     sev.className = "d-sev";
-    sev.textContent = SEV[s.sev];
+    sev.textContent = SEV[s.sev][lang];
     detailEl.appendChild(b);
     detailEl.appendChild(sev);
     var p1 = document.createElement("p");
-    p1.textContent = s.what;
+    p1.textContent = spotWhat(i);
     detailEl.appendChild(p1);
     var p2 = document.createElement("p");
     var lbl = document.createElement("b");
-    lbl.textContent = "শুকনো বিকল্প: ";
+    lbl.textContent = t("altLabelShort");
     lbl.style.fontSize = "15px";
     p2.appendChild(lbl);
-    p2.appendChild(document.createTextNode(s.alt));
+    p2.appendChild(document.createTextNode(spotAlt(i)));
     detailEl.appendChild(p2);
   }
+
+  function showDefaultDetail(){
+    currentSpot = -1;
+    detailEl.innerHTML = "";
+    detailEl.appendChild(el("b", null, t("detailDefaultB")));
+    detailEl.appendChild(el("p", null, t("detailDefaultP")));
+  }
+
   function focusSpot(i){
     showSpot(i);
+    if(map && markers[i]){
+      try{
+        map.setView([SPOTS[i].lat, SPOTS[i].lng], Math.max(map.getZoom(), 14));
+        markers[i].openPopup();
+      }catch(e){}
+    }
     document.getElementById("mapSection").scrollIntoView({ behavior:"smooth", block:"start" });
   }
   window.__wrbFocusSpot = focusSpot;
-  spotEls.forEach(function(g){
-    var i = parseInt(g.getAttribute("data-spot"), 10);
-    g.addEventListener("click", function(){ showSpot(i); });
-    g.addEventListener("keydown", function(e){
-      if(e.key === "Enter" || e.key === " "){ e.preventDefault(); showSpot(i); }
-    });
+
+  /* ---- Near-me (Bus Finder pattern) ---- */
+  var nearBtn = document.getElementById("nearBtn");
+  nearBtn.addEventListener("click", function(){
+    if(!navigator.geolocation){ toast(t("geoNA")); return; }
+    nearBtn.disabled = true;
+    nearBtn.textContent = t("nearMeBusy");
+    navigator.geolocation.getCurrentPosition(function(pos){
+      nearBtn.disabled = false;
+      nearBtn.textContent = t("nearMe");
+      userLoc = [pos.coords.latitude, pos.coords.longitude];
+      var best = -1, bd = 1e9;
+      SPOTS.forEach(function(s, i){
+        var dLat = s.lat - userLoc[0], dLng = s.lng - userLoc[1];
+        var d = dLat * dLat + dLng * dLng;
+        if(d < bd){ bd = d; best = i; }
+      });
+      if(map){
+        if(userMarker){ try{ markerLayer.removeLayer(userMarker); }catch(e){} }
+        userMarker = L.circleMarker(userLoc, {
+          radius: 9, color: "#ffffff", weight: 3, fillColor: "#1a73e8", fillOpacity: 1
+        }).addTo(markerLayer).bindPopup(esc(t("youAreHere")));
+        try{ map.setView(userLoc, 14); }catch(e){}
+      }
+      if(best >= 0){
+        showSpot(best);
+        toast(t("nearestSet") + spotName(SPOTS[best]));
+        document.getElementById("mapSection").scrollIntoView({ behavior:"smooth", block:"start" });
+      }
+    }, function(err){
+      nearBtn.disabled = false;
+      nearBtn.textContent = t("nearMe");
+      toast(err && err.code === 1 ? t("geoDenied") : t("geoErr"));
+    }, { timeout: 10000, maximumAge: 60000 });
   });
+
+  /* ---- Language ---- */
+  var langBtn = document.getElementById("langBtn");
+  function applyLang(){
+    document.documentElement.setAttribute("lang", lang);
+    langBtn.textContent = lang === "bn" ? "EN" : "বাং";
+    document.title = lang === "bn"
+      ? "ওয়াটারলগ রুট বিডি — বর্ষায় ঢাকা: কোন রাস্তা ডুবে, কোন রাস্তা শুকনো"
+      : "Waterlog Route BD — Dhaka in the monsoon: which roads flood, which stay dry";
+    document.querySelectorAll("[data-i18n]").forEach(function(n){
+      var k = n.getAttribute("data-i18n");
+      if(STRINGS[lang][k] != null) n.textContent = STRINGS[lang][k];
+    });
+    document.querySelectorAll("[data-i18n-ph]").forEach(function(n){
+      var k = n.getAttribute("data-i18n-ph");
+      if(STRINGS[lang][k] != null) n.setAttribute("placeholder", STRINGS[lang][k]);
+    });
+    document.querySelectorAll("[data-num]").forEach(function(n){
+      n.textContent = dg(n.getAttribute("data-num"));
+    });
+    setTheme(document.documentElement.getAttribute("data-theme") || "light");
+    buildCards();
+    applyFilter();
+    if(currentSpot >= 0){
+      showSpot(currentSpot);
+      markers.forEach(function(m, j){ try{ m.setPopupContent(popupHtml(j)); }catch(e){} });
+    } else {
+      showDefaultDetail();
+    }
+  }
+  function setLang(l){
+    lang = (l === "en") ? "en" : "bn";
+    try{ localStorage.setItem("wrb-lang", lang); }catch(e){}
+    applyLang();
+  }
+  langBtn.addEventListener("click", function(){
+    setLang(lang === "bn" ? "en" : "bn");
+  });
+
+  /* Initial language: ?lang= wins, then saved choice, else Bangla */
+  var savedLang = null;
+  try{ savedLang = localStorage.getItem("wrb-lang"); }catch(e){}
+  lang = (lang0 === "en" || lang0 === "bn") ? lang0 : ((savedLang === "en" || savedLang === "bn") ? savedLang : "bn");
+
+  /* Boot */
+  setTheme(saved || (prefersDark ? "dark" : "light"));
+  applyLang();
+  initMap();
 })();
 </script>
 </body>
