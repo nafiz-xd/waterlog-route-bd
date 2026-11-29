@@ -7,7 +7,7 @@
 <meta name="description" content="ঢাকার বর্ষাকালে রিপোর্ট করা পানি জমা স্পটের গাইড — কোন এলাকায় পানি জমে, আর শুকনো বিকল্প রাস্তা কোনটা। লাইভ ডেটা নয়; বের হওয়ার আগে যাচাই করো।">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600;700&family=Hind+Siliguri:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
 <style>
 /* ---- Design tokens (UI UX Pro Max colors.csv row 37, teal family) ---- */
@@ -17,7 +17,7 @@
   --surface-2:#e8edeb;
   --ink:#134e4a;
   --ink-2:#3f6d68;
-  --ink-muted:#6b8f8a;
+  --ink-muted:#437068;
   --line:rgba(19,78,74,.14);
   --teal:#0f766e;
   --teal-dark:#0b5e57;
@@ -30,8 +30,8 @@
   --red-bg:#fee2e2;
   --radius-card:16px;
   --radius-control:10px;
-  --font-head:'Baloo Da 2','Hind Siliguri',system-ui,sans-serif;
-  --font-body:'Hind Siliguri',system-ui,-apple-system,sans-serif;
+  --font-head:'Baloo Da 2',system-ui,sans-serif;
+  --font-body:'Baloo Da 2',system-ui,-apple-system,sans-serif;
   --font-mono:ui-monospace,'SF Mono',Menlo,monospace;
   --ease:cubic-bezier(.22,.61,.36,1);
 }
@@ -96,13 +96,6 @@ button{font-family:inherit;cursor:pointer}
 }
 .hero h1{font-size:clamp(2rem,4.6vw,3.25rem);letter-spacing:-.01em}
 .hero p.lede{margin-top:16px;font-size:17px;color:var(--ink-2);max-width:56ch}
-.hero-stats{display:flex;gap:32px;margin-top:28px;flex-wrap:wrap}
-.hero-stats .stat .num{
-  font-family:var(--font-head);font-size:28px;font-weight:600;color:var(--ink);
-  font-variant-numeric:tabular-nums;line-height:1.1;
-}
-.hero-stats .stat .lbl{font-size:13px;color:var(--ink-muted);margin-top:4px}
-.hero-stats .stat .num.danger{color:var(--red)}
 .hero-actions{display:flex;gap:12px;margin-top:28px;flex-wrap:wrap}
 .btn{
   display:inline-flex;align-items:center;gap:8px;border-radius:var(--radius-control);
@@ -122,8 +115,7 @@ button{font-family:inherit;cursor:pointer}
   background:var(--surface);border:1px solid var(--line);border-radius:16px;
   padding:24px;box-shadow:0 4px 16px rgba(15,23,42,.06);
 }
-.gauge-panel h2{font-size:17px;margin-bottom:4px}
-.gauge-panel .sub{font-size:13px;color:var(--ink-muted);margin-bottom:20px}
+.gauge-panel h2{font-size:17px;margin-bottom:16px}
 .gauge-row{display:grid;grid-template-columns:88px 1fr 40px;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .gauge-row:first-of-type{border-top:0}
 .gauge-row .g-label{font-size:14px;font-weight:600}
@@ -176,8 +168,7 @@ button{font-family:inherit;cursor:pointer}
 
 /* ---- Map (real Leaflet + OSM, Bus Finder pattern) ---- */
 .map-section{margin:32px 0 8px}
-.map-section h2{font-size:22px;margin-bottom:4px}
-.map-section .sub{font-size:14px;color:var(--ink-muted);margin-bottom:16px}
+.map-section h2{font-size:22px;margin-bottom:16px}
 .map-toolbar{display:flex;gap:12px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
 .leaflet-map{
   height:420px;border:1px solid var(--line);border-radius:var(--radius-card);
@@ -272,6 +263,7 @@ button{font-family:inherit;cursor:pointer}
   font-variant-numeric:tabular-nums;
 }
 .tips li b{display:block;color:var(--ink);font-family:var(--font-head);font-size:16px;margin-bottom:6px}
+[lang="en"] .tips li::before{content:counter(tip)}
 footer{
   border-top:1px solid var(--line);padding:24px 0 40px;
   font-size:13px;color:var(--ink-muted);
@@ -280,7 +272,6 @@ footer p+p{margin-top:8px}
 
 @media (max-width:720px){
   .hero{grid-template-columns:1fr;gap:28px;padding-top:16px}
-  .hero-stats{gap:24px}
   .leaflet-map{height:360px}
   .wrap{padding:0 16px}
 }
@@ -309,11 +300,7 @@ footer p+p{margin-top:8px}
     <section class="hero">
       <div>
         <h1 data-i18n="heroH1">বর্ষায় ঢাকা: কোন রাস্তা ডুবে, কোন রাস্তা শুকনো</h1>
-        <p class="lede" data-i18n="lede">ভোরে বের হওয়ার আগে এক নজর দেখে নাও — ঢাকার কোন এলাকায় ভারী বৃষ্টিতে পানি জমে, আর সেখান থেকে বাঁচতে শুকনো বিকল্প রাস্তা কোনটা।</p>
-        <div class="hero-stats">
-          <div class="stat"><div class="num" data-num="20">২০</div><div class="lbl" data-i18n="statTotal">রিপোর্ট করা স্পট</div></div>
-          <div class="stat"><div class="num danger" data-num="8">৮</div><div class="lbl" data-i18n="statSevere">ভয়ংকর স্পট</div></div>
-          </div>
+        <p class="lede" data-i18n="lede">বের হওয়ার আগে দেখে নাও — কোন এলাকায় পানি জমে, আর শুকনো বিকল্প রাস্তা কোনটা।</p>
         <div class="hero-actions">
           <a class="btn btn-primary" href="#spots" data-i18n="btnSpots">স্পটগুলো দেখো</a>
           <a class="btn btn-ghost" href="#mapSection" data-i18n="btnMap">ম্যাপে দেখো</a>
@@ -321,7 +308,6 @@ footer p+p{margin-top:8px}
       </div>
       <div class="gauge-panel" aria-label="মাত্রা অনুযায়ী স্পটের হিসাব">
         <h2 data-i18n="gaugeH2">মাত্রা অনুযায়ী হিসাব</h2>
-        <p class="sub" data-i18n="gaugeSub">ভারী বৃষ্টিতে এক এক স্পটে কেমন অবস্থা হয়</p>
         <div class="gauge-row">
           <span class="g-label" data-i18n="sevBhoyonkor">ভয়ংকর</span>
           <div class="gauge-track"><div class="gauge-fill bhoyonkor" style="width:40%"></div></div>
@@ -364,7 +350,6 @@ footer p+p{margin-top:8px}
 
     <section class="map-section" id="mapSection" aria-label="স্পটের ম্যাপ">
       <h2 data-i18n="mapH2">ম্যাপে স্পটগুলো</h2>
-      <p class="sub" data-i18n="mapSub">মার্কারে চাপ দিলে এলাকা, মাত্রা আর বিকল্প রাস্তা দেখাবে</p>
       <div class="map-toolbar">
         <button class="btn btn-ghost" id="nearBtn" type="button" data-i18n="nearMe">আমার কাছের স্পট</button>
       </div>
@@ -397,7 +382,7 @@ footer p+p{margin-top:8px}
   </main>
 
   <footer>
-    <p data-i18n="footer">ওয়াটারলগ রুট বিডি — ঢাকার বর্ষাকালে রিপোর্ট করা পানি জমা স্পটের গাইড। তথ্য বিভিন্ন সময়ে মানুষের রিপোর্ট থেকে নেওয়া; মাত্রা শুধু ধারণামূলক। বের হওয়ার আগে যাচাই করো।</p>
+    <p data-i18n="footer">ওয়াটারলগ রুট বিডি — ঢাকার বর্ষাকালে রিপোর্ট করা পানি জমা স্পটের গাইড।</p>
   </footer>
 </div>
 
@@ -413,20 +398,16 @@ footer p+p{margin-top:8px}
     bn: {
       brandSub:"ঢাকা বর্ষা গাইড",
       heroH1:"বর্ষায় ঢাকা: কোন রাস্তা ডুবে, কোন রাস্তা শুকনো",
-      lede:"ভোরে বের হওয়ার আগে এক নজর দেখে নাও — ঢাকার কোন এলাকায় ভারী বৃষ্টিতে পানি জমে, আর সেখান থেকে বাঁচতে শুকনো বিকল্প রাস্তা কোনটা।",
-      statTotal:"রিপোর্ট করা স্পট",
-      statSevere:"ভয়ংকর স্পট",
+      lede:"বের হওয়ার আগে দেখে নাও — কোন এলাকায় পানি জমে, আর শুকনো বিকল্প রাস্তা কোনটা।",
       btnSpots:"স্পটগুলো দেখো",
       btnMap:"ম্যাপে দেখো",
       gaugeH2:"মাত্রা অনুযায়ী হিসাব",
-      gaugeSub:"ভারী বৃষ্টিতে এক এক স্পটে কেমন অবস্থা হয়",
       gaugeNote:"ভয়ংকর মানে হাঁটা বা গাড়ি চালানো কঠিন; মাঝারি মানে গলিতে পানি, বড় রাস্তা চলে; হালকা মানে কিছু জায়গায় পানি, চলাচল থাকে।",
       sevHalka:"হালকা", sevMajhari:"মাঝারি", sevBhoyonkor:"ভয়ংকর",
       disc:"এগুলো রিপোর্ট করা স্পট — বৃষ্টির পরিমাণ অনুযায়ী অবস্থা বদলায়, বের হওয়ার আগে যাচাই করো। লাইভ ডেটা নেই, পানির গভীরতাও মাপা হয়নি।",
       searchPh:"এলাকা খুঁজো — যেমন মিরপুর, ধানমন্ডি",
       chipAll:"সব",
       mapH2:"ম্যাপে স্পটগুলো",
-      mapSub:"মার্কারে চাপ দিলে এলাকা, মাত্রা আর বিকল্প রাস্তা দেখাবে",
       nearMe:"আমার কাছের স্পট",
       nearMeBusy:"খুঁজছি…",
       mapFail:"ম্যাপ লোড হয়নি — ইন্টারনেট সংযোগ দেখে পাতাটা আবার লোড করো।",
@@ -446,33 +427,29 @@ footer p+p{margin-top:8px}
       tip3b:"ইঞ্জিনে পানি ঢুকলে গাড়ি বন্ধ হয়ে যায়, আর খোলা ম্যানহোল চোখে পড়ে না।",
       tip4t:"চার্জ আর শুকনো জুতো",
       tip4b:"ফোন চার্জ দিয়ে রাখো, আর বৃষ্টির দিনে শুকনো জুতো/জামা আলাদা ব্যাগে নাও।",
-      footer:"ওয়াটারলগ রুট বিডি — ঢাকার বর্ষাকালে রিপোর্ট করা পানি জমা স্পটের গাইড। তথ্য বিভিন্ন সময়ে মানুষের রিপোর্ট থেকে নেওয়া; মাত্রা শুধু ধারণামূলক। বের হওয়ার আগে যাচাই করো।",
+      footer:"ওয়াটারলগ রুট বিডি — ঢাকার বর্ষাকালে রিপোর্ট করা পানি জমা স্পটের গাইড।",
       themeDark:"ডার্ক মোড", themeLight:"লাইট মোড",
       resultAll:"{n}টি স্পট দেখানো হচ্ছে",
       resultSome:"{s}টি স্পট মিলছে ({t}টির মধ্যে)",
       nearestSet:"সবচেয়ে কাছের স্পট: ",
       geoNA:"এই ডিভাইসে লোকেশন পাওয়া যাচ্ছে না।",
       geoDenied:"লোকেশনের অনুমতি বন্ধ আছে। Facebook-এর ভিতরে খুলে থাকলে Safari বা Chrome-এ সাইটটা খুলুন, আর লোকেশন চাইলে Allow করুন।",
-      geoErr:"GPS লোকেশন পাওয়া যাচ্ছে না। আবার চেষ্টা করুন, অথবা স্টপের নাম লিখে দিন।",
+      geoErr:"GPS লোকেশন পাওয়া যাচ্ছে না। আবার চেষ্টা করো, বা এলাকার নাম লিখে খুঁজো।",
       youAreHere:"তুমি এখানে"
     },
     en: {
       brandSub:"Dhaka monsoon guide",
       heroH1:"Dhaka in the monsoon: which roads flood, which stay dry",
-      lede:"Before you head out, take a quick look — which parts of Dhaka flood in heavy rain, and which dry alternative road saves you.",
-      statTotal:"Reported spots",
-      statSevere:"Severe spots",
+      lede:"Check before you head out — which areas flood, and which dry road to take instead.",
       btnSpots:"See the spots",
       btnMap:"See on the map",
       gaugeH2:"Spots by severity",
-      gaugeSub:"What each spot looks like in heavy rain",
       gaugeNote:"Severe means walking or driving is hard; moderate means lanes flood but main roads stay open; mild means some water in places, traffic keeps moving.",
       sevHalka:"Mild", sevMajhari:"Moderate", sevBhoyonkor:"Severe",
       disc:"These are reported spots — conditions change with rainfall, so check before you head out. No live data; water depth was not measured.",
       searchPh:"Search an area — e.g. Mirpur, Dhanmondi",
       chipAll:"All",
       mapH2:"Spots on the map",
-      mapSub:"Tap a marker to see the area, severity and alternative road",
       nearMe:"Nearest spot to me",
       nearMeBusy:"Locating…",
       mapFail:"The map did not load — check your internet connection and reload the page.",
@@ -492,14 +469,14 @@ footer p+p{margin-top:8px}
       tip3b:"Water in the engine stalls the car, and open manholes are invisible under water.",
       tip4t:"Charge your phone, pack dry shoes",
       tip4b:"Charge your phone, and on rainy days carry dry shoes and clothes in a separate bag.",
-      footer:"Waterlog Route BD — a guide to reported waterlogging spots in Dhaka during the monsoon. Information comes from people's reports over time; severity is indicative only. Check before you head out.",
+      footer:"Waterlog Route BD — a guide to reported waterlogging spots in Dhaka during the monsoon.",
       themeDark:"Dark mode", themeLight:"Light mode",
       resultAll:"Showing {n} spots",
       resultSome:"{s} spots match (of {t})",
       nearestSet:"Nearest spot: ",
       geoNA:"Location is not available on this device.",
       geoDenied:"Location permission is blocked. If you opened this inside Facebook, open the site in Safari or Chrome instead and allow location when asked.",
-      geoErr:"Could not get a GPS fix. Please try again, or type your stop name instead.",
+      geoErr:"Could not get a GPS fix. Try again, or search by area name instead.",
       youAreHere:"You are here"
     }
   };
@@ -885,6 +862,10 @@ footer p+p{margin-top:8px}
     setTheme(document.documentElement.getAttribute("data-theme") || "light");
     buildCards();
     applyFilter();
+    if(!map){
+      var fb = mapEl.querySelector(".map-fallback");
+      if(fb) fb.textContent = t("mapFail");
+    }
     if(currentSpot >= 0){
       showSpot(currentSpot);
       markers.forEach(function(m, j){ try{ m.setPopupContent(popupHtml(j)); }catch(e){} });
